@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>理财计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        
+        .calc-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+        }
+        
+        .calc-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .calc-card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .calc-card h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 0.9rem;
+        }
+        
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.2s;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+        
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            display: none;
+        }
+        
+        .result.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 10px 0;
+            border-bottom: 1px dashed #ccc;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .result-label {
+            color: #666;
+        }
+        
+        .result-value {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+        
+        .highlight {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.3rem;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .formula-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .chart-container {
+            margin-top: 20px;
+            height: 200px;
+            position: relative;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            .calculator-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 理财计算器</h1>
+        
+        <div class="calculator-grid">
+            <!-- 复利计算器 -->
+            <div class="calc-card">
+                <h2>复利计算器</h2>
+                <div class="input-group">
+                    <label>初始本金 (元)</label>
+                    <input type="number" id="ciPrincipal" placeholder="例如: 100000" value="100000">
+                </div>
+                <div class="input-group">
+                    <label>年利率 (%)</label>
+                    <input type="number" id="ciRate" placeholder="例如: 5" value="5" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>投资年限 (年)</label>
+                    <input type="number" id="ciYears" placeholder="例如: 10" value="10">
+                </div>
+                <div class="input-group">
+                    <label>每年追加投资 (元)</label>
+                    <input type="number" id="ciMonthly" placeholder="例如: 12000" value="12000">
+                </div>
+                <button class="btn" onclick="calculateCompoundInterest()">计算收益</button>
+                <div class="result" id="ciResult">
+                    <div class="result-item">
+                        <span class="result-label">最终本息合计</span>
+                        <span class="result-value highlight" id="ciTotal"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">本金投入总计</span>
+                        <span class="result-value" id="ciPrincipalTotal"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">利息收益</span>
+                        <span class="result-value" id="ciInterest"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">收益率</span>
+                        <span class="result-value" id="ciReturn"></span>
+                    </div>
+                </div>
+                <div class="formula-info">
+                    公式: FV = PV × (1+r)^n + PMT × [(1+r)^n - 1] / r
+                </div>
+            </div>
+            
+            <!-- 定投计算器 -->
+            <div class="calc-card">
+                <h2>定投计算器</h2>
+                <div class="input-group">
+                    <label>定投金额 (元)</label>
+                    <input type="number" id="iaAmount" placeholder="例如: 2000" value="2000">
+                </div>
+                <div class="input-group">
+                    <label>定投频率</label>
+                    <select id="iaFrequency" onchange="updateInvestmentPeriod()">
+                        <option value="weekly">每周定投</option>
+                        <option value="monthly" selected>每月定投</option>
+                        <option value="quarterly">每季度定投</option>
+                        <option value="yearly">每年定投</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>定投期限</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="number" id="iaPeriod" placeholder="例如: 20" value="20" style="flex: 2;">
+                        <select id="iaPeriodUnit" style="flex: 1;">
+                            <option value="years" selected>年</option>
+                            <option value="months">个月</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>预期收益率 (%)</label>
+                    <input type="number" id="iaRate" placeholder="例如: 8" value="8" step="0.01">
+                </div>
+                <div class="input-group">
+                    <label>利率周期</label>
+                    <select id="iaRatePeriod">
+                        <option value="yearly" selected>年利率</option>
+                        <option value="monthly">月利率</option>
+                        <option value="weekly">周利率</option>
+                        <option value="daily">日利率</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>初始本金 (元，可选)</label>
+                    <input type="number" id="iaInitial" placeholder="例如: 10000" value="0">
+                </div>
+                <button class="btn" onclick="calculateInvestment()">计算定投收益</button>
+                <div class="result" id="iaResult">
+                    <div class="result-item">
+                        <span class="result-label">到期总金额</span>
+                        <span class="result-value highlight" id="iaTotal"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">投入本金总计</span>
+                        <span class="result-value" id="iaPrincipal"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">投资收益</span>
+                        <span class="result-value" id="iaInterest"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">定投总期数</span>
+                        <span class="result-value" id="iaPeriods"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">收益率</span>
+                        <span class="result-value" id="iaReturn"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">收益倍数</span>
+                        <span class="result-value" id="iaMultiple"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">平均年化收益</span>
+                        <span class="result-value" id="iaAnnualReturn"></span>
+                    </div>
+                </div>
+                <div class="formula-info" id="iaFormula">
+                    定投公式: FV = PV×(1+r)^n + PMT×[(1+r)^n-1]/r
+                </div>
+            </div>
+            
+            <!-- 房贷计算器 -->
+            <div class="calc-card">
+                <h2>房贷计算器</h2>
+                <div class="input-group">
+                    <label>贷款金额 (万元)</label>
+                    <input type="number" id="mlAmount" placeholder="例如: 100" value="100">
+                </div>
+                <div class="input-group">
+                    <label>贷款年利率 (%)</label>
+                    <input type="number" id="mlRate" placeholder="例如: 4.2" value="4.2" step="0.01">
+                </div>
+                <div class="input-group">
+                    <label>贷款期限 (年)</label>
+                    <input type="number" id="mlYears" placeholder="例如: 30" value="30">
+                </div>
+                <div class="input-group">
+                    <label>还款方式</label>
+                    <select id="mlType">
+                        <option value="equalPayment">等额本息</option>
+                        <option value="equalPrincipal">等额本金</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="calculateMortgage()">计算月供</button>
+                <div class="result" id="mlResult">
+                    <div class="result-item">
+                        <span class="result-label">每月还款</span>
+                        <span class="result-value highlight" id="mlMonthly"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">还款总额</span>
+                        <span class="result-value" id="mlTotalPay"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">支付利息</span>
+                        <span class="result-value" id="mlInterest"></span>
+                    </div>
+                    <div class="result-item" id="mlDecreaseItem" style="display:none">
+                        <span class="result-label">每月递减</span>
+                        <span class="result-value" id="mlDecrease"></span>
+                    </div>
+                </div>
+                <div class="formula-info">
+                    等额本息: 每月还款额固定<br>
+                    等额本金: 每月本金固定，利息递减
+                </div>
+            </div>
+            
+            <!-- 退休规划计算器 -->
+            <div class="calc-card">
+                <h2>退休规划计算器</h2>
+                <div class="input-group">
+                    <label>当前年龄</label>
+                    <input type="number" id="rpCurrentAge" placeholder="例如: 30" value="30">
+                </div>
+                <div class="input-group">
+                    <label>计划退休年龄</label>
+                    <input type="number" id="rpRetireAge" placeholder="例如: 60" value="60">
+                </div>
+                <div class="input-group">
+                    <label>当前储蓄 (元)</label>
+                    <input type="number" id="rpCurrentSavings" placeholder="例如: 100000" value="100000">
+                </div>
+                <div class="input-group">
+                    <label>每月可储蓄 (元)</label>
+                    <input type="number" id="rpMonthlySave" placeholder="例如: 3000" value="3000">
+                </div>
+                <div class="input-group">
+                    <label>预期年收益率 (%)</label>
+                    <input type="number" id="rpRate" placeholder="例如: 6" value="6" step="0.1">
+                </div>
+                <button class="btn" onclick="calculateRetirement()">计算退休金</button>
+                <div class="result" id="rpResult">
+                    <div class="result-item">
+                        <span class="result-label">退休时总金额</span>
+                        <span class="result-value highlight" id="rpTotal"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">总投入本金</span>
+                        <span class="result-value" id="rpPrincipal"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">投资收益</span>
+                        <span class="result-value" id="rpInterest"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">储蓄年限</span>
+                        <span class="result-value" id="rpYears"></span>
+                    </div>
+                </div>
+                <div class="formula-info">
+                    建议：退休金应能支撑20-30年的生活开支
+                </div>
+            </div>
+            
+            <!-- 通胀计算器 -->
+            <div class="calc-card">
+                <h2>通胀计算器</h2>
+                <div class="input-group">
+                    <label>当前金额 (元)</label>
+                    <input type="number" id="infCurrent" placeholder="例如: 10000" value="10000">
+                </div>
+                <div class="input-group">
+                    <label>预期年通胀率 (%)</label>
+                    <input type="number" id="infRate" placeholder="例如: 3" value="3" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>年数</label>
+                    <input type="number" id="infYears" placeholder="例如: 10" value="10">
+                </div>
+                <button class="btn" onclick="calculateInflation()">计算购买力</button>
+                <div class="result" id="infResult">
+                    <div class="result-item">
+                        <span class="result-label">未来实际购买力</span>
+                        <span class="result-value highlight" id="infFutureValue"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">购买力损失</span>
+                        <span class="result-value" id="infLoss"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">需要保持的金额</span>
+                        <span class="result-value" id="infMaintain"></span>
+                    </div>
+                </div>
+                <div class="formula-info">
+                    通胀会侵蚀你的财富，投资是抵御通胀的重要手段
+                </div>
+            </div>
+            
+            <!-- 目标储蓄计算器 -->
+            <div class="calc-card">
+                <h2>目标储蓄计算器</h2>
+                <div class="input-group">
+                    <label>目标金额 (元)</label>
+                    <input type="number" id="gsTarget" placeholder="例如: 500000" value="500000">
+                </div>
+                <div class="input-group">
+                    <label>当前已有储蓄 (元)</label>
+                    <input type="number" id="gsCurrent" placeholder="例如: 50000" value="50000">
+                </div>
+                <div class="input-group">
+                    <label>预期年收益率 (%)</label>
+                    <input type="number" id="gsRate" placeholder="例如: 5" value="5" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>达成目标年限 (年)</label>
+                    <input type="number" id="gsYears" placeholder="例如: 10" value="10">
+                </div>
+                <button class="btn" onclick="calculateGoal()">计算每月需存</button>
+                <div class="result" id="gsResult">
+                    <div class="result-item">
+                        <span class="result-label">每月需储蓄</span>
+                        <span class="result-value highlight" id="gsMonthly"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">总投入本金</span>
+                        <span class="result-value" id="gsPrincipal"></span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">投资收益</span>
+                        <span class="result-value" id="gsInterest"></span>
+                    </div>
+                </div>
+                <div class="formula-info">
+                    设定明确的财务目标，更容易实现财富积累
+                </div>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 40px; color: white; opacity: 0.8;">
+            <p>💡 提示：以上计算结果仅供参考，实际收益可能因市场波动而有所不同</p>
+            <p style="margin-top: 10px;">投资有风险，理财需谨慎</p>
+        </div>
+    </div>
+    
+    <script>
+        // 格式化金额
+        function formatMoney(amount) {
+            return '¥' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+        
+        // 复利计算器
+        function calculateCompoundInterest() {
+            const principal = parseFloat(document.getElementById('ciPrincipal').value) || 0;
+            const rate = parseFloat(document.getElementById('ciRate').value) / 100 || 0;
+            const years = parseFloat(document.getElementById('ciYears').value) || 0;
+            const monthly = parseFloat(document.getElementById('ciMonthly').value) || 0;
+            
+            // 初始本金的复利
+            const principalFV = principal * Math.pow(1 + rate, years);
+            
+            // 每年追加投资的复利（年金终值）
+            let annuityFV = 0;
+            if (rate > 0) {
+                annuityFV = monthly * (Math.pow(1 + rate, years) - 1) / rate;
+            } else {
+                annuityFV = monthly * years;
+            }
+            
+            const total = principalFV + annuityFV;
+            const principalTotal = principal + monthly * years;
+            const interest = total - principalTotal;
+            const returnRate = principalTotal > 0 ? (interest / principalTotal * 100) : 0;
+            
+            document.getElementById('ciTotal').textContent = formatMoney(total);
+            document.getElementById('ciPrincipalTotal').textContent = formatMoney(principalTotal);
+            document.getElementById('ciInterest').textContent = formatMoney(interest);
+            document.getElementById('ciReturn').textContent = returnRate.toFixed(2) + '%';
+            document.getElementById('ciResult').classList.add('show');
+        }
+        
+        // 定投计算器 - 升级版
+        function updateInvestmentPeriod() {
+            const frequency = document.getElementById('iaFrequency').value;
+            const periodUnit = document.getElementById('iaPeriodUnit');
+            const ratePeriod = document.getElementById('iaRatePeriod');
+            
+            // 根据定投频率智能调整期限单位和利率周期
+            if (frequency === 'weekly') {
+                periodUnit.value = 'months';
+                ratePeriod.value = 'yearly';
+            } else if (frequency === 'monthly') {
+                periodUnit.value = 'years';
+                ratePeriod.value = 'yearly';
+            } else if (frequency === 'quarterly') {
+                periodUnit.value = 'years';
+                ratePeriod.value = 'yearly';
+            } else if (frequency === 'yearly') {
+                periodUnit.value = 'years';
+                ratePeriod.value = 'yearly';
+            }
+        }
+        
+        function calculateInvestment() {
+            const amount = parseFloat(document.getElementById('iaAmount').value) || 0;
+            const frequency = document.getElementById('iaFrequency').value;
+            const period = parseFloat(document.getElementById('iaPeriod').value) || 0;
+            const periodUnit = document.getElementById('iaPeriodUnit').value;
+            const rateInput = parseFloat(document.getElementById('iaRate').value) / 100 || 0;
+            const ratePeriod = document.getElementById('iaRatePeriod').value;
+            const initial = parseFloat(document.getElementById('iaInitial').value) || 0;
+            
+            // 计算总期数
+            let totalPeriods = 0;
+            let years = 0;
+            
+            if (periodUnit === 'years') {
+                years = period;
+            } else {
+                years = period / 12;
+            }
+            
+            // 根据定投频率确定总期数
+            switch(frequency) {
+                case 'weekly':
+                    totalPeriods = years * 52;
+                    break;
+                case 'monthly':
+                    totalPeriods = years * 12;
+                    break;
+                case 'quarterly':
+                    totalPeriods = years * 4;
+                    break;
+                case 'yearly':
+                    totalPeriods = years;
+                    break;
+            }
+            
+            // 将利率转换为与定投频率匹配的周期利率
+            let periodRate = 0;
+            switch(ratePeriod) {
+                case 'daily':
+                    // 日利率 -> 根据定投频率转换
+                    switch(frequency) {
+                        case 'weekly': periodRate = Math.pow(1 + rateInput, 7) - 1; break;
+                        case 'monthly': periodRate = Math.pow(1 + rateInput, 30.44) - 1; break;
+                        case 'quarterly': periodRate = Math.pow(1 + rateInput, 91.31) - 1; break;
+                        case 'yearly': periodRate = Math.pow(1 + rateInput, 365.25) - 1; break;
+                    }
+                    break;
+                case 'weekly':
+                    // 周利率
+                    switch(frequency) {
+                        case 'weekly': periodRate = rateInput; break;
+                        case 'monthly': periodRate = Math.pow(1 + rateInput, 4.345) - 1; break;
+                        case 'quarterly': periodRate = Math.pow(1 + rateInput, 13) - 1; break;
+                        case 'yearly': periodRate = Math.pow(1 + rateInput, 52) - 1; break;
+                    }
+                    break;
+                case 'monthly':
+                    // 月利率
+                    switch(frequency) {
+                        case 'weekly': periodRate = Math.pow(1 + rateInput, 1/4.345) - 1; break;
+                        case 'monthly': periodRate = rateInput; break;
+                        case 'quarterly': periodRate = Math.pow(1 + rateInput, 3) - 1; break;
+                        case 'yearly': periodRate = Math.pow(1 + rateInput, 12) - 1; break;
+                    }
+                    break;
+                case 'yearly':
+                    // 年利率 -> 根据定投频率转换
+                    switch(frequency) {
+                        case 'weekly': periodRate = Math.pow(1 + rateInput, 1/52) - 1; break;
+                        case 'monthly': periodRate = Math.pow(1 + rateInput, 1/12) - 1; break;
+                        case 'quarterly': periodRate = Math.pow(1 + rateInput, 1/4) - 1; break;
+                        case 'yearly': periodRate = rateInput; break;
+                    }
+                    break;
+            }
+            
+            // 计算初始本金的终值
+            let initialFV = 0;
+            if (periodRate > 0) {
+                initialFV = initial * Math.pow(1 + periodRate, totalPeriods);
+            } else {
+                initialFV = initial;
+            }
+            
+            // 计算定投的终值（年金终值）
+            let contributionFV = 0;
+            if (periodRate > 0) {
+                contributionFV = amount * (Math.pow(1 + periodRate, totalPeriods) - 1) / periodRate;
+            } else {
+                contributionFV = amount * totalPeriods;
+            }
+            
+            const total = initialFV + contributionFV;
+            const principal = initial + amount * totalPeriods;
+            const interest = total - principal;
+            const returnRate = principal > 0 ? (interest / principal * 100) : 0;
+            const multiple = principal > 0 ? (total / principal) : 0;
+            
+            // 计算平均年化收益率（IRR近似）
+            let annualReturn = 0;
+            if (years > 0 && principal > 0) {
+                annualReturn = (Math.pow(total / principal, 1 / years) - 1) * 100;
+            }
+            
+            // 获取频率中文名称
+            const frequencyNames = {
+                'weekly': '周',
+                'monthly': '月',
+                'quarterly': '季度',
+                'yearly': '年'
+            };
+            
+            // 更新公式说明
+            const formulaText = `定投公式: FV = PV×(1+r)^n + PMT×[(1+r)^n-1]/r<br>
+                (${frequencyNames[frequency]}定投${totalPeriods}期，${(periodRate*100).toFixed(4)}% ${frequencyNames[frequency]}利率)`;
+            document.getElementById('iaFormula').innerHTML = formulaText;
+            
+            document.getElementById('iaTotal').textContent = formatMoney(total);
+            document.getElementById('iaPrincipal').textContent = formatMoney(principal);
+            document.getElementById('iaInterest').textContent = formatMoney(interest);
+            document.getElementById('iaPeriods').textContent = totalPeriods + '期 (' + years.toFixed(2) + '年)';
+            document.getElementById('iaReturn').textContent = returnRate.toFixed(2) + '%';
+            document.getElementById('iaMultiple').textContent = multiple.toFixed(2) + '倍';
+            document.getElementById('iaAnnualReturn').textContent = annualReturn.toFixed(2) + '%';
+            document.getElementById('iaResult').classList.add('show');
+        }
+        
+        // 房贷计算器
+        function calculateMortgage() {
+            const amount = (parseFloat(document.getElementById('mlAmount').value) || 0) * 10000;
+            const rate = parseFloat(document.getElementById('mlRate').value) / 100 / 12 || 0;
+            const months = (parseFloat(document.getElementById('mlYears').value) || 0) * 12;
+            const type = document.getElementById('mlType').value;
+            
+            let monthlyPay = 0;
+            let totalPay = 0;
+            let totalInterest = 0;
+            let decrease = 0;
+            
+            if (type === 'equalPayment') {
+                // 等额本息
+                if (rate > 0) {
+                    monthlyPay = amount * rate * Math.pow(1 + rate, months) / (Math.pow(1 + rate, months) - 1);
+                } else {
+                    monthlyPay = amount / months;
+                }
+                totalPay = monthlyPay * months;
+                totalInterest = totalPay - amount;
+                document.getElementById('mlDecreaseItem').style.display = 'none';
+            } else {
+                // 等额本金
+                const principalMonthly = amount / months;
+                const firstMonthInterest = amount * rate;
+                monthlyPay = principalMonthly + firstMonthInterest;
+                decrease = principalMonthly * rate;
+                
+                totalInterest = (months + 1) * amount * rate / 2;
+                totalPay = amount + totalInterest;
+                
+                document.getElementById('mlDecrease').textContent = formatMoney(decrease);
+                document.getElementById('mlDecreaseItem').style.display = 'flex';
+            }
+            
+            document.getElementById('mlMonthly').textContent = formatMoney(monthlyPay);
+            document.getElementById('mlTotalPay').textContent = formatMoney(totalPay);
+            document.getElementById('mlInterest').textContent = formatMoney(totalInterest);
+            document.getElementById('mlResult').classList.add('show');
+        }
+        
+        // 退休规划计算器
+        function calculateRetirement() {
+            const currentAge = parseFloat(document.getElementById('rpCurrentAge').value) || 0;
+            const retireAge = parseFloat(document.getElementById('rpRetireAge').value) || 0;
+            const currentSavings = parseFloat(document.getElementById('rpCurrentSavings').value) || 0;
+            const monthlySave = parseFloat(document.getElementById('rpMonthlySave').value) || 0;
+            const rate = parseFloat(document.getElementById('rpRate').value) / 100 || 0;
+            
+            const years = retireAge - currentAge;
+            const months = years * 12;
+            const monthlyRate = rate / 12;
+            
+            // 当前储蓄的复利
+            const savingsFV = currentSavings * Math.pow(1 + rate, years);
+            
+            // 每月储蓄的复利
+            let contributionFV = 0;
+            if (monthlyRate > 0) {
+                contributionFV = monthlySave * (Math.pow(1 + monthlyRate, months) - 1) / monthlyRate;
+            } else {
+                contributionFV = monthlySave * months;
+            }
+            
+            const total = savingsFV + contributionFV;
+            const principal = currentSavings + monthlySave * months;
+            const interest = total - principal;
+            
+            document.getElementById('rpTotal').textContent = formatMoney(total);
+            document.getElementById('rpPrincipal').textContent = formatMoney(principal);
+            document.getElementById('rpInterest').textContent = formatMoney(interest);
+            document.getElementById('rpYears').textContent = years + '年';
+            document.getElementById('rpResult').classList.add('show');
+        }
+        
+        // 通胀计算器
+        function calculateInflation() {
+            const current = parseFloat(document.getElementById('infCurrent').value) || 0;
+            const rate = parseFloat(document.getElementById('infRate').value) / 100 || 0;
+            const years = parseFloat(document.getElementById('infYears').value) || 0;
+            
+            const futureValue = current / Math.pow(1 + rate, years);
+            const loss = current - futureValue;
+            const maintain = current * Math.pow(1 + rate, years);
+            
+            document.getElementById('infFutureValue').textContent = formatMoney(futureValue);
+            document.getElementById('infLoss').textContent = formatMoney(loss);
+            document.getElementById('infMaintain').textContent = formatMoney(maintain);
+            document.getElementById('infResult').classList.add('show');
+        }
+        
+        // 目标储蓄计算器
+        function calculateGoal() {
+            const target = parseFloat(document.getElementById('gsTarget').value) || 0;
+            const current = parseFloat(document.getElementById('gsCurrent').value) || 0;
+            const rate = parseFloat(document.getElementById('gsRate').value) / 100 || 0;
+            const years = parseFloat(document.getElementById('gsYears').value) || 0;
+            
+            const months = years * 12;
+            const monthlyRate = rate / 12;
+            
+            // 当前储蓄的未来值
+            const currentFV = current * Math.pow(1 + rate, years);
+            const needed = target - currentFV;
+            
+            let monthlyNeeded = 0;
+            if (needed > 0) {
+                if (monthlyRate > 0) {
+                    monthlyNeeded = needed * monthlyRate / (Math.pow(1 + monthlyRate, months) - 1);
+                } else {
+                    monthlyNeeded = needed / months;
+                }
+            }
+            
+            const principal = current + monthlyNeeded * months;
+            const interest = target - principal;
+            
+            document.getElementById('gsMonthly').textContent = formatMoney(monthlyNeeded);
+            document.getElementById('gsPrincipal').textContent = formatMoney(principal);
+            document.getElementById('gsInterest').textContent = formatMoney(interest);
+            document.getElementById('gsResult').classList.add('show');
+        }
+        
+        // 页面加载时自动计算一次示例
+        window.onload = function() {
+            calculateCompoundInterest();
+            calculateInvestment();
+            calculateMortgage();
+            calculateRetirement();
+            calculateInflation();
+            calculateGoal();
+        };
+    </script>
+</body>
+</html>
